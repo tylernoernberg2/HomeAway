@@ -51,3 +51,23 @@ Otherwise, you can call it manually:
 ```
 uv run pre-commit run --all-files
 ```
+
+
+# Local Development
+
+## sso_generation
+
+To generate a key (private) and certification (public) file for SSO, we call the following from /sso:
+
+```
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout sp_local.key \
+  -out sp_local.crt \
+  -subj "/CN=localhost"
+```
+
+We restrict `sp_local.key` access to owner-only access via 
+
+```
+chmod 600 sp.key
+```

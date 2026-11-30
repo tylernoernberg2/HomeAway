@@ -12,4 +12,7 @@ __pycache__/
 .env
 .env.*
 
+# Local SAML private key
+backend/project/sso/sp_local.key
+
 .DS_Store

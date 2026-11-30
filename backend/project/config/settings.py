@@ -42,11 +42,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "djangosaml2",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "djangosaml2.middleware.SamlSessionMiddleware",  # SAML session middleware depends on django middleware, so we need put it after
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -102,6 +104,37 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
+]
+
+
+# SAML configurations
+
+SAML_CONFIG = {  # djangosaml2 passes to pysaml2
+    "xmlsec_binary": "/usr/bin/xmlsec1",  # Path to the xmlsec1 binary
+    "key_file": str(
+        BASE_DIR / "sso" / "sp_local.key"
+    ),  # Path to the private key file (from container/deployment)
+    "cert_file": str(
+        BASE_DIR / "sso" / "sp_local.crt"
+    ),  # Path to the public certificate file (from container/deployment)
+    "entityid": "http://localhost:8000/saml2_auth/metadata/",  # Django's unique SAML identity (for IdP)
+    "service": {  # Configures the SAML service that Django will provide
+        "sp": {  # Djanog will host a service provider
+            "endpoints": {  # Where Django sends/recieves SAML protocol messages
+                "assertion_consumer_service": [  # ACS recives SAML messages from the IdP
+                    (
+                        "http://localhost:8000/saml2_auth/acs/",
+                        "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST",
+                    )
+                ]
+            }
+        }
+    },
+}
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",  # Standard username/passord backend
+    "djangosaml2.backends.Saml2Backend",  # maps SAML-authenticated users to Django users
 ]
 
 

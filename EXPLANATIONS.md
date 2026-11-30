@@ -1,3 +1,5 @@
+# Explanations
+
 ## Docker
 Docker is used to **containerize** individual apps and their dependencies. An **image** bundles/packages everything that a specific software needs to run. For example, our backend image could bundle Django 4.2 with a Linux server and all of the backend code. A container is then built based on the image.
 
@@ -172,4 +174,128 @@ With pip, we generally put the dependencies of a project in a requirements.txt f
 ## Ruff and Linting
 A linter is a program that reviews code that checks text and structure of code. It can find problems in the code as well as standardizes formatting. For larger projects with teams, this is valuable for keeping a standard.
 
-Ruff is a Pythin linter and formatter. 
+Ruff is a Python linter and formatter. 
+
+## SSO with SAML authentication
+
+Single sign-on (SSO) allows a user to authenticate with one identity provider
+and then access an application without entering credentials directly into that
+application.
+
+SAML (Security Assertion Markup Language) is an XML-based (Extensible Markup Language) protocol used to share authentication information between an identity provider (IdP) and service provider (SP).
+
+SAML requires a public certificate (.crt) and a private key (.key).
+
+In HomeAway:s
+
+- Keycloak is the IdP.
+- Django is the SAML SP.
+- The browser transports requests and responses between them.
+- Django creates the HomeAway application session after validating Keycloak's response.
+
+SAML authentication is a sequence of browser requests and responses.
+
+### Starting a Django session
+
+The browser requests Django's SAML login endpoint:
+Browser -> Django
+GET /saml2_auth/login/
+
+Django creates a SAML authentication request and redirects the browser to
+Keycloak:
+Django -> Browser
+302 Found
+Location: http://localhost:8080/realms/homeaway/...
+
+The browser follows the redirect:
+Browser -> Keycloak
+GET /realms/homeaway/...
+
+Keycloak displays its login page. The user submits credentials to Keycloak:
+Browser -> Keycloak
+POST /realms/homeaway/login-actions/authenticate
+
+Keycloak authenticates the user and creates an IdP session:
+IdP -> Browser
+Set-Cookie: Keycloak session cookie
+
+Keycloak then creates a signed SAML response. It usually returns an HTML form containing the response. The form automatically submits to Django's Assertion Consumer Service (ACS) endpoint:
+Browser -> Django
+POST /saml2_auth/acs/
+SAMLResponse=<signed XML>
+
+Django then:
+
+- Decodes the SAML response.
+- Checks the XML signature using Keycloak's public certificate.
+- Verifies that the issuer is the expected Keycloak realm.
+- Verifies that the audience matches Django's SP entity ID.
+- Checks timestamps and replay-related conditions.
+- Extracts the user's identity and attributes.
+- Finds or creates the corresponding Django user.
+- Creates an authenticated Django session.
+
+Django responds:
+
+Django -> Browser
+
+302 Found
+Set-Cookie: sessionid=<authenticated session>
+Location: /
+
+### Full flow
+
+Browser requests login
+-> Django redirects the browser with a signed request using the .key to Keycloak
+-> Keycloak authenticates the user
+-> Keycloak sets a Keycloak session cookie
+-> Keycloak returns a signed SAML response in an HTML form
+-> Browser posts the SAML response to Django's ACS endpoint
+-> Django validates the response
+-> Django creates its application session cookie
+-> Browser requests the protected resource with the Django session cookie
+-> Django validates the session and returns the resource
+
+### Continuing a Django session
+
+The browser requests protected data:
+
+Browser -> Django
+
+GET /api/messages/1
+Cookie: sessionid=<authenticated session>
+
+Django:
+
+- Reads the session cookie.
+- Looks up the session in the session store.
+- Confirms that the session is valid.
+- Identifies the authenticated Django user.
+- Checks authorization.
+- Returns the protected resource.
+
+Django -> Browser
+
+200 OK
+
+### Cookies
+
+Cookies allow the browser to present a session identifier to a server. The
+server uses that identifier to find and validate the user's session.
+
+The Keycloak session cookie and Django session cookie are separate:
+
+- The Keycloak cookie keeps the browser logged in to Keycloak.
+- The Django cookie keeps the browser logged in to HomeAway.
+
+When a user logs out, the application should invalidate the server-side
+session and instruct the browser to delete the session cookie.
+
+Cookie attributes include:
+
+- `HttpOnly`: JavaScript cannot access the cookie.
+- `Secure`: The browser sends the cookie only over HTTPS.
+- `SameSite`: Controls when the cookie is sent during cross-site requests.
+  - `Strict`: Only on same-site requests.
+  - `Lax`: On some cross-site requests, such as top-level GET navigation.
+  - `None`: On cross-site requests, but requires `Secure`.
