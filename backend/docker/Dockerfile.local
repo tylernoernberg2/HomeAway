@@ -4,8 +4,7 @@
 FROM python:3.14-slim
 
 # Install XML signature tools required by SAML
-RUN apt-get update \
-    # apt-get install -y --no-install-recommends \
+RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     libxmlsec1-openssl \
     xmlsec1 \
