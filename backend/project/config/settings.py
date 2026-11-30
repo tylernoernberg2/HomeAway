@@ -130,6 +130,11 @@ SAML_CONFIG = {  # djangosaml2 passes to pysaml2
             }
         }
     },
+    "metadata": {  # IdP's metadata, this is how Django identifies Keycloadk
+        "local": [
+            str(BASE_DIR / "sso" / "keycloak-idp-metadata.xml"),
+        ],
+    },
 }
 
 AUTHENTICATION_BACKENDS = [
