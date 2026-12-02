@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 
 from pathlib import Path
 
+from saml2.xmldsig import DIGEST_SHA256, SIG_RSA_SHA256
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -117,9 +119,12 @@ SAML_CONFIG = {  # djangosaml2 passes to pysaml2
     "cert_file": str(
         BASE_DIR / "sso" / "sp_local.crt"
     ),  # Path to the public certificate file (from container/deployment)
+    "signing_algorithm": SIG_RSA_SHA256,
+    "digest_algorithm": DIGEST_SHA256,
     "entityid": "http://localhost:8000/saml2_auth/metadata/",  # Django's unique SAML identity (for IdP)
     "service": {  # Configures the SAML service that Django will provide
         "sp": {  # Djanog will host a service provider
+            "authn_requests_signed": True,
             "endpoints": {  # Where Django sends/recieves SAML protocol messages
                 "assertion_consumer_service": [  # ACS recives SAML messages from the IdP
                     (
@@ -127,7 +132,7 @@ SAML_CONFIG = {  # djangosaml2 passes to pysaml2
                         "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST",
                     )
                 ]
-            }
+            },
         }
     },
     "metadata": {  # IdP's metadata, this is how Django identifies Keycloadk
@@ -136,6 +141,18 @@ SAML_CONFIG = {  # djangosaml2 passes to pysaml2
         ],
     },
 }
+
+
+def saml_config_loader(request=None):
+    from djangosaml2.conf import config_settings_loader
+
+    config = config_settings_loader(request)
+    config._sp_signing_algorithm = SIG_RSA_SHA256
+    config._sp_digest_algorithm = DIGEST_SHA256
+    return config
+
+
+SAML_CONFIG_LOADER = "config.settings.saml_config_loader"
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",  # Standard username/passord backend
