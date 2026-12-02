@@ -49,10 +49,10 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
-    "djangosaml2.middleware.SamlSessionMiddleware",  # SAML session middleware depends on django middleware, so we need put it after
+    "django.contrib.sessions.middleware.SessionMiddleware",  # Manages Django session cookie
+    "djangosaml2.middleware.SamlSessionMiddleware",  # Manages SAML state cookie
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",  # Manages CSRF cookie
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -149,10 +149,21 @@ def saml_config_loader(request=None):
     config = config_settings_loader(request)
     config._sp_signing_algorithm = SIG_RSA_SHA256
     config._sp_digest_algorithm = DIGEST_SHA256
+    config._sp_force_authn = True
     return config
 
 
 SAML_CONFIG_LOADER = "config.settings.saml_config_loader"
+
+SESSION_COOKIE_NAME = "homeaway_django_session"
+SESSION_COOKIE_AGE = 1_209_600  # 2 weeks
+
+SAML_SESSION_COOKIE_NAME = "homeaway_saml_state"
+SAML_SESSION_COOKIE_SAMESITE = "Lax"
+# SAML_SESSION_COOKIE_AGE inherits SESSION_COOKIE_AGE
+
+CSRF_COOKIE_NAME = "homeaway_django_csrf"
+CSRF_COOKIE_AGE = 31_449_600
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",  # Standard username/passord backend

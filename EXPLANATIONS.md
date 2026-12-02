@@ -299,3 +299,34 @@ Cookie attributes include:
   - `Strict`: Only on same-site requests.
   - `Lax`: On some cross-site requests, such as top-level GET navigation.
   - `None`: On cross-site requests, but requires `Secure`.
+
+  
+## Cookies
+Closely related to SSO and login, cookies are packets of information pertaining to sites, applications, or even login sessions.
+
+### Anatoomy of a cookie
+
+- name: Cookie name (`string`)
+- value: Cookie data (`string`, often an opaque identifier)
+- Max-Age: Lifetime in seconds (`integer`)
+- Expires: Absolute expiration date (`date-time`)
+- Path: URLs where the browser sends it (`string`)
+- Domain: Hosts where the browser sends it (`string`)
+- Secure: Send only over HTTPS (`boolean` flag)
+- HttpOnly: JavaScript cannot read it (`boolean` flag)
+- SameSite: Controls cross-site sending behaviour (`Strict`, `Lax`, or `None`)
+
+
+### Common Cookies
+
+#### Django CSRF
+
+`csrftoken` is Django's default value for `CSRF_COOKIE_NAME`. It stores the CSRF secret Django uses to verify that state-changing requests came from the application rather than an unrelated site. It does not identify or authenticate the user.
+
+#### Django Session
+
+`sessionid` is Django's default value for `SESSION_COOKIE_NAME`. It identifies the server-side Django session that keeps a user signed in to HomeAway after successful authentication.
+
+#### Django SAML State
+
+`saml_session` is djangosaml2's default value for `SAML_SESSION_COOKIE_NAME`. It identifies the temporary server-side SAML session containing the authentication request state that Django uses to match Keycloak's response to the original login request.
